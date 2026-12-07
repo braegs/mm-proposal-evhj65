@@ -1,0 +1,35 @@
+name: Assemble site files
+on:
+  push:
+    branches: [gh-pages]
+    paths: ['chunks/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Rebuild files from chunks
+        run: |
+          set -e
+          for list in chunks/*.list; do
+            target=$(basename "$list" .list)
+            : > "$target.tmp"
+            while read -r part; do cat "chunks/$part" >> "$target.tmp"; done < "$list"
+            case "$target" in
+              *.b64) base64 -d "$target.tmp" > "${target%.b64}"; rm "$target.tmp" ;;
+              *) mv "$target.tmp" "$target" ;;
+            esac
+          done
+          ls -la
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Assemble site files from chunks"
+          git push
