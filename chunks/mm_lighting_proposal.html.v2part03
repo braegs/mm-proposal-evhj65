@@ -1,0 +1,34 @@
+in.gain.cancelScheduledValues(c.currentTime);
+    ambGain.gain.setTargetAtTime(0.04, c.currentTime, 1.2);
+    ambientOn = true; ambBtn.textContent = 'Ambient: On (Low)'; ambBtn.setAttribute('aria-pressed','true');
+  }
+  function stopAmbient(){
+    if(ctx && ambGain){ ambGain.gain.cancelScheduledValues(ctx.currentTime); ambGain.gain.setTargetAtTime(0, ctx.currentTime, 0.4); }
+    ambientOn = false; ambBtn.textContent = 'Ambient: Off'; ambBtn.setAttribute('aria-pressed','false');
+  }
+  ambBtn.addEventListener('click', ()=> ambientOn ? stopAmbient() : startAmbient());
+
+  function syncNarr(){ narrBtn.textContent = narrator.paused ? '▶ Narration' : '❚❚ Narration'; narrBtn.setAttribute('aria-pressed', narrator.paused ? 'false' : 'true'); }
+  narrBtn.addEventListener('click', ()=>{
+    getCtx();
+    if(narrator.paused){ narrator.volume = 0.9; const p = narrator.play(); if(p) p.catch(e=>console.warn('narration blocked:', e && e.name)); }
+    else narrator.pause();
+  });
+  narrator.addEventListener('play', syncNarr); narrator.addEventListener('pause', syncNarr); narrator.addEventListener('ended', syncNarr);
+  muteBtn.addEventListener('click', ()=>{ narrator.muted = !narrator.muted; muteBtn.textContent = narrator.muted ? 'Unmute' : 'Mute'; muteBtn.setAttribute('aria-pressed', String(narrator.muted)); });
+
+  // Soft "light-switch" click, reusing the single context (old code made a new AudioContext per click).
+  function playClick(){
+    const c = getCtx(); if(!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(700, t); o.frequency.exponentialRampToValueAtTime(180, t + .12);
+    g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .18);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .2);
+  }
+  document.querySelectorAll('button, .card').forEach(el => el.addEventListener('click', playClick));
+  window.__proposal = { narrator, get ctx(){ return ctx; }, get ambientOn(){ return ambientOn; } };
+})();
+</script>
+
+</body>
+</html>
